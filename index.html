@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAD BGMI STRESSER • POWER UNLEASHED</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #070709; color: #f4f4f5; font-family: system-ui, -apple-system, sans-serif; overflow-x: hidden; }
+        #canvas-container { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.35; }
+        
+        .artic-card {
+            background: rgba(17, 17, 21, 0.75);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+            transition: transform 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+        }
+        .artic-card:hover {
+            border-color: rgba(255, 255, 255, 0.25);
+            background: rgba(24, 24, 30, 0.85);
+            transform: translateY(-3px);
+        }
+        .artic-input {
+            background: rgba(24, 24, 28, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #fff;
+            transition: all 0.2s ease;
+        }
+        .artic-input:focus {
+            border-color: rgba(255, 255, 255, 0.35);
+            outline: none;
+            background: rgba(32, 32, 40, 0.85);
+        }
+        
+        /* Transparent glass 3D buttons for ALL elements */
+        @keyframes floatBtn {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-3px); }
+        }
+        .artic-btn, .artic-btn-primary, .artic-btn-amber, .btn-3d-dark, .btn-primary-dark {
+            background: rgba(255, 255, 255, 0.08) !important;
+            backdrop-filter: blur(14px) !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            color: #ffffff !important;
+            border-radius: 14px !important;
+            font-weight: 600 !important;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+            cursor: pointer !important;
+        }
+        .artic-btn:hover, .artic-btn-primary:hover, .artic-btn-amber:hover, .btn-3d-dark:hover, .btn-primary-dark:hover {
+            animation: floatBtn 2s ease-in-out infinite !important;
+            background: rgba(255, 255, 255, 0.18) !important;
+            border-color: rgba(255, 255, 255, 0.45) !important;
+            transform: translateY(-3px) scale(1.02) !important;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.7), 0 0 20px rgba(255,255,255,0.15), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+        }
+        .artic-btn:active, .artic-btn-primary:active, .artic-btn-amber:active {
+            transform: translateY(1px) !important;
+        }
+
+        /* Floating header bar that appears on scroll */
+        #floating-nav {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            opacity: 0;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 100;
+        }
+        #floating-nav.visible {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-zinc-800 selection:text-white">
+
+    <!-- 3D Three.js Background -->
+    <div id="canvas-container"></div>
+
+    <!-- Floating Navbar that appears on scroll -->
+    <div id="floating-nav" class="bg-black/70 backdrop-blur-xl border border-white/10 px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-4 text-xs font-medium text-zinc-300">
+        <button onclick="switchView('home')" class="hover:text-white transition">Home</button>
+        <button onclick="switchView('dashboard')" class="hover:text-white transition">Dashboard</button>
+        <button onclick="switchView('attack-hub')" class="hover:text-white transition">Attack Hub</button>
+        <button onclick="switchView('pricing')" class="hover:text-white transition">Pricing</button>
+        <button onclick="switchView('support')" class="hover:text-white transition">Support</button>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="w-full py-4 px-6 md:px-12 flex items-center justify-between bg-[#070709]/80 backdrop-blur-md sticky top-0 z-50 border-b border-white/5">
+        <!-- 3-line hamburger menu on the left -->
+        <button onclick="toggleMenu()" class="artic-btn w-10 h-10 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition">
+            <span class="w-4 h-0.5 bg-white rounded-full"></span>
+            <span class="w-4 h-0.5 bg-white rounded-full"></span>
+            <span class="w-4 h-0.5 bg-white rounded-full"></span>
+        </button>
+
+        <!-- Centered White Square M Logo -->
+        <div class="w-10 h-10 rounded-xl bg-white text-black flex items-center justify-center font-black text-sm shadow-md cursor-pointer" onclick="switchView('home')">
+            M
+        </div>
+
+        <!-- Profile icon on the right -->
+        <div class="relative">
+            <button onclick="toggleProfileDropdown()" class="artic-btn w-10 h-10 flex items-center justify-center cursor-pointer transition text-zinc-300">
+                👤
+            </button>
+            <div id="profile-dropdown" class="absolute right-0 mt-3 w-52 bg-[#111114] border border-white/10 rounded-2xl shadow-2xl p-2 hidden z-50 text-xs space-y-1 font-mono">
+                <div class="px-3 py-2.5 border-b border-white/5 font-bold text-white flex items-center justify-between">
+                    <span>Ayush12</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </div>
+                <div class="px-3 py-2 text-emerald-400 font-bold flex justify-between"><span>Balance:</span> <span>0.00 $</span></div>
+                <button onclick="switchView('dashboard'); toggleProfileDropdown();" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-white/5 text-zinc-300 transition flex items-center gap-2"><span>📊</span> Dashboard</button>
+                <button onclick="switchView('login'); toggleProfileDropdown();" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-rose-500/20 text-rose-400 transition flex items-center gap-2"><span>🚪</span> Log Out</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Slide-out Menu Modal from 3-line click -->
+    <div id="side-menu" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex">
+        <div class="w-80 bg-[#0d0d12] border-r border-white/10 p-6 flex flex-col justify-between h-full shadow-2xl animate-in slide-in-from-left duration-300">
+            <div class="space-y-6">
+                <div class="flex items-center justify-between pb-4 border-b border-white/10">
+                    <div class="font-bold text-sm text-white tracking-wider flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-white"></span> MAD BGMI MENU
+                    </div>
+                    <button onclick="toggleMenu()" class="text-zinc-400 hover:text-white text-lg cursor-pointer">✕</button>
+                </div>
+                <nav class="space-y-2 text-xs font-mono">
+                    <div class="text-[10px] text-zinc-500 uppercase tracking-widest px-3 pt-2">Main Navigation</div>
+                    <button onclick="switchView('home'); toggleMenu();" class="w-full text-left px-3.5 py-3 rounded-xl hover:bg-white/5 text-zinc-300 hover:text-white transition flex items-center gap-3">
+                        <span>🏠</span> Home Feed
+                    </button>
+                    <button onclick="switchView('dashboard'); toggleMenu();" class="w-full text-left px-3.5 py-3 rounded-xl hover:bg-white/5 text-zinc-300 hover:text-white transition flex items-center gap-3">
+                        <span>📊</span> Real-Time Dashboard
+                    </button>
+                    <button onclick="switchView('attack-hub'); toggleMenu();" class="w-full text-left px-3.5 py-3 rounded-xl hover:bg-white/5 text-zinc-300 hover:text-white transition flex items-center gap-3">
+                        <span>⚡</span> Attack Command Hub
+                    </button>
+                    <button onclick="switchView('arsenal'); toggleMenu();" class="w-full text-left px-3.5 py-3 rounded-xl hover:bg-white/5 text-zinc-300 hover:text-white transition flex items-center gap-3">
+                        <span>🛡️</span> Methods & Arsenal
+                    </button>
+
+                    <div class="text-[10px] text-zinc-500 uppercase tracking-widest px-3 pt-4">Shop & Support</div>
+                    <button onclick="switchView('pricing'); toggleMenu();" class="w-full text-left px-3.5 py-3 rounded-xl hover:bg-white/5 text-zinc-300 hover:text-white transition flex items-center gap-3">
+                        <span>💎</span> Purchase Plans
+                    </button>
+                    <button onclick="switchView('support'); toggleMenu();" class="w-full text-left px-3.5 py-3 rounded-xl hover:bg-white/5 text-zinc-300 hover:text-white transition flex items-center gap-3">
+                        <span>🎧</span> Contact Support
+                    </button>
+                </nav>
+            </div>
+            <div class="pt-4 border-t border-white/10 text-xs text-zinc-500 font-mono flex items-center justify-between">
+                <span>Authenticated</span>
+                <span class="text-emerald-400 font-bold">Ayush12</span>
+            </div>
+        </div>
+        <div class="flex-1" onclick="toggleMenu()"></div>
+    </div>
+
+    <!-- Main Dynamic View Container -->
+    <main id="main-view" class="flex-1 flex flex-col items-center justify-start p-4 md:p-8 relative z-10 max-w-md md:max-w-xl mx-auto w-full space-y-6">
+        <!-- Injected views -->
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-6 text-center text-xs text-zinc-600 font-mono border-t border-white/5 relative z-10 bg-[#070709]/80 backdrop-blur-md">
+        artictresser.st · ARTIC © 2022 - 2026
+    </footer>
+
+    <script>
+        let currentView = 'home';
+        let liveChartInstance = null;
+        let chartInterval = null; // Added to prevent interval memory leaks
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const container = document.getElementById('canvas-container');
+            if (container && window.THREE) {
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                container.appendChild(renderer.domElement);
+
+                const geometry = new THREE.IcosahedronGeometry(3.5, 2);
+                const material = new THREE.MeshBasicMaterial({ color: 0x8888aa, wireframe: true, transparent: true, opacity: 0.28 });
+                const sphere = new THREE.Mesh(geometry, material);
+                scene.add(sphere);
+
+                camera.position.z = 6;
+
+                let mouseX = 0, mouseY = 0;
+                window.addEventListener('mousemove', (e) => {
+                    mouseX = (e.clientX - window.innerWidth / 2) * 0.0005;
+                    mouseY = (e.clientY - window.innerHeight / 2) * 0.0005;
+                });
+
+                function animate() {
+                    requestAnimationFrame(animate);
+                    sphere.rotation.x += 0.0015 + mouseY;
+                    sphere.rotation.y += 0.0025 + mouseX;
+                    renderer.render(scene, camera);
+                }
+                animate();
+
+                window.addEventListener('resize', () => {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+            }
+
+            render();
+
+            // Scroll listener for floating nav appearance
+            window.addEventListener('scroll', () => {
+                const nav = document.getElementById('floating-nav');
+                if (window.scrollY > 120) {
+                    nav.classList.add('visible');
+                } else {
+                    nav.classList.remove('visible');
+                }
+            });
+        });
+
+        function toggleMenu() {
+            document.getElementById('side-menu').classList.toggle('hidden');
+        }
+
+        function toggleProfileDropdown() {
+            document.getElementById('profile-dropdown').classList.toggle('hidden');
+        }
+
+        function switchView(view) {
+            currentView = view;
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function render() {
+            const main = document.getElementById('main-view');
+            if (!main) return;
+            
+            if (currentView === 'login') {
+                main.innerHTML = renderLogin();
+            } else if (currentView === 'register') {
+                main.innerHTML = renderRegister();
+            } else if (currentView === 'arsenal' || currentView === 'methods') {
+                main.innerHTML = renderArsenal();
+            } else if (currentView === 'features') {
+                main.innerHTML = renderHome();
+            } else if (currentView === 'pricing') {
+                main.innerHTML = renderPricing();
+            } else if (currentView === 'attack-hub') {
+                main.innerHTML = renderAttackHub();
+            } else if (currentView === 'support') {
+                main.innerHTML = renderSupport();
+            } else if (currentView === 'dashboard') {
+                main.innerHTML = renderDashboard();
+            } else {
+                main.innerHTML = renderHome();
+            }
+
+            if (currentView === 'dashboard') {
+                setTimeout(initRealtimeChart, 100);
+            }
+        }
+
+        function renderHome() {
+            return `
+                <div class="w-full space-y-6 pt-2">
+                    <div class="space-y-1">
+                        <h2 class="text-2xl font-extrabold text-white">Dashboard</h2>
+                        <p class="text-xs text-zinc-400">Welcome back, Ayush12.</p>
+                    </div>
+
+                    <div class="artic-card p-6 flex items-center justify-between">
+                        <div>
+                            <div id="stat-users" class="text-3xl font-black text-white">14,424</div>
+                            <div class="text-xs text-zinc-500 font-mono pt-1">Total Users</div>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-zinc-900 border border-white/10 flex items-center justify-center text-xl">👤</div>
+                    </div>
+
+                    <div class="artic-card p-6 flex items-center justify-between">
+                        <div>
+                            <div id="stat-running" class="text-3xl font-black text-white">134</div>
+                            <div class="text-xs text-zinc-500 font-mono pt-1">Running Attacks</div>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-zinc-900 border border-white/10 flex items-center justify-center text-xl">⚡</div>
+                    </div>
+
+                    <div class="artic-card p-6 flex items-center justify-between">
+                        <div>
+                            <div id="stat-total" class="text-3xl font-black text-white">2,88,926</div>
+                            <div class="text-xs text-zinc-500 font-mono pt-1">Total Attacks</div>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-zinc-900 border border-white/10 flex items-center justify-center text-xl">🔥</div>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button onclick="switchView('attack-hub')" class="artic-btn flex-1 py-4 text-xs font-semibold cursor-pointer">
+                            ⚡ Launch Attack Now
+                        </button>
+                        <button onclick="switchView('dashboard')" class="artic-btn px-6 py-4 text-xs cursor-pointer">
+                            📊 View Graph
+                        </button>
+                    </div>
+
+                    <!-- News Section matching baby's screenshots -->
+                    <div class="artic-card p-6 space-y-4">
+                        <h3 class="text-xs font-mono text-zinc-400 tracking-wider">NEWS</h3>
+                        <div class="space-y-3 font-mono text-xs">
+                            <div class="bg-zinc-900/70 p-4 rounded-xl border border-white/5 space-y-1">
+                                <div class="flex justify-between text-white font-bold">
+                                    <span>L4 MAINTENANCE</span>
+                                    <span class="text-zinc-500 text-[10px]">5 days ago</span>
+                                </div>
+                                <p class="text-zinc-400">ENDED · Added +2 days for all users</p>
+                            </div>
+                            <div class="bg-zinc-900/70 p-4 rounded-xl border border-white/5 space-y-1">
+                                <div class="flex justify-between text-white font-bold">
+                                    <span>SHORT L4</span>
+                                    <span class="text-zinc-500 text-[10px]">1 week ago</span>
+                                </div>
+                                <p class="text-zinc-400">MAINTENANCE · Provider of our apihub vps on maintenance, eta 2-4h</p>
+                            </div>
+                            <div class="bg-zinc-900/70 p-4 rounded-xl border border-white/5 space-y-1">
+                                <div class="flex justify-between text-white font-bold">
+                                    <span>ATTACK COUNTER</span>
+                                    <span class="text-zinc-500 text-[10px]">10 days ago</span>
+                                </div>
+                                <p class="text-zinc-400">Reset the attack counter (was 4.6M)</p>
+                            </div>
+                            <div class="bg-zinc-900/70 p-4 rounded-xl border border-white/5 space-y-1">
+                                <div class="flex justify-between text-white font-bold">
+                                    <span>OUR DOMAINS</span>
+                                    <span class="text-zinc-500 text-[10px]">2 weeks ago</span>
+                                </div>
+                                <p class="text-zinc-400">BANNED AGAIN</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDashboard() {
+            return `
+                <div class="w-full space-y-6 py-4">
+                    <div class="space-y-1">
+                        <h2 class="text-2xl font-extrabold text-white">Dashboard</h2>
+                        <p class="text-xs text-zinc-400">Welcome back, Ayush12.</p>
+                    </div>
+
+                    <div class="artic-card p-6 space-y-4">
+                        <h3 class="text-xs font-mono text-zinc-500 tracking-wider">ACCOUNT INFO</h3>
+                        <div class="space-y-3 text-xs font-mono">
+                            <div class="flex justify-between py-1.5 border-b border-white/5"><span class="text-zinc-400">Plan Name</span><span class="text-white font-bold">Mica Free</span></div>
+                            <div class="flex justify-between py-1.5 border-b border-white/5"><span class="text-zinc-400">Max Boot Time</span><span class="text-white">60s</span></div>
+                            <div class="flex justify-between py-1.5 border-b border-white/5"><span class="text-zinc-400">Concurrents</span><span class="text-white">1</span></div>
+                            <div class="flex justify-between py-1.5 border-b border-white/5"><span class="text-zinc-400">API Access</span><span class="text-rose-400 font-bold">✕</span></div>
+                            <div class="flex justify-between py-1.5"><span class="text-zinc-400">Expiration</span><span class="text-white">Lifetime</span></div>
+                        </div>
+                    </div>
+
+                    <div class="artic-card p-6 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-mono text-zinc-500 tracking-wider">ATTACK GRAPH</h3>
+                            <span class="text-[10px] bg-white/10 text-zinc-300 px-2 py-0.5 rounded font-mono">Live</span>
+                        </div>
+                        <div class="h-64 bg-zinc-900/50 rounded-xl p-3 border border-white/5 relative">
+                            <canvas id="realtimeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function initRealtimeChart() {
+            const ctx = document.getElementById('realtimeChart')?.getContext('2d');
+            if (!ctx) return;
+
+            if (liveChartInstance) {
+                liveChartInstance.destroy();
+            }
+            if (chartInterval) {
+                clearInterval(chartInterval); // Clears old interval if switching views back and forth
+            }
+
+            const labels = ['21:49', '21:53', '21:57', '22:01', '22:05', '22:09', '22:13', '22:13'];
+            const dataValues = [120, 128, 134, 130, 135, 140, 138, 145];
+
+            liveChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Active Attacks / Sec',
+                        data: dataValues,
+                        borderColor: '#ffffff',
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#a1a1aa', font: { family: 'monospace', size: 10 } } },
+                        y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#a1a1aa', font: { family: 'monospace', size: 10 } }, min: 100 }
+                    }
+                }
+            });
+
+            chartInterval = setInterval(() => {
+                const runningEl = document.getElementById('stat-running');
+                const totalEl = document.getElementById('stat-total');
+                if (runningEl) {
+                    const currentRun = 134 + Math.floor(Math.random() * 11) - 5;
+                    runningEl.innerText = currentRun;
+                }
+                if (totalEl) {
+                    const curTot = 288926 + Math.floor(Math.random() * 5);
+                    totalEl.innerText = curTot.toLocaleString();
+                }
+
+                if (liveChartInstance) {
+                    const nextVal = 135 + Math.floor(Math.random() * 20) - 10;
+                    liveChartInstance.data.datasets[0].data.push(nextVal);
+                    liveChartInstance.data.datasets[0].data.shift();
+                    liveChartInstance.update('none');
+                }
+            }, 3000);
+        }
+
+        function renderAttackHub() {
+            return `
+                <div class="w-full space-y-6 py-4">
+                    <div class="artic-card p-6 space-y-2">
+                        <div class="text-lg font-bold text-white flex items-center gap-2"><span>⚡</span> Stresser Panel</div>
+                        <p class="text-xs text-zinc-400">The main hub for L4 / L7 protection tests.</p>
+                        <div class="text-[10px] text-zinc-500 font-mono pt-1">Stresser &gt; Stresser Hub</div>
+                    </div>
+
+                    <div class="artic-card p-6 space-y-4">
+                        <h3 class="text-xs font-mono text-zinc-500 tracking-wider">STRESSER HUB</h3>
+                        
+                        <div class="grid grid-cols-2 gap-2 bg-[#16161a] p-1.5 rounded-xl border border-white/5">
+                            <button class="py-2.5 rounded-lg bg-zinc-800 text-white text-xs font-bold shadow">Layer 4</button>
+                            <button class="py-2.5 rounded-lg text-zinc-400 text-xs font-medium hover:text-white">Layer 7</button>
+                        </div>
+
+                        <div class="space-y-3 text-xs font-mono">
+                            <div>
+                                <label class="text-zinc-500 text-[10px]">Method Type</label>
+                                <select class="artic-input w-full px-4 py-3 mt-1">
+                                    <option>BGMI-BLAST (UDP Blast)</option>
+                                    <option>UDP-BIG</option>
+                                    <option>TCP-SYN</option>
+                                    <option>RAKNET</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-zinc-500 text-[10px]">Address</label>
+                                <input type="text" id="dash-ip" class="artic-input w-full px-4 py-3 mt-1" value="198.51.100.42">
+                            </div>
+                            <div>
+                                <label class="text-zinc-500 text-[10px]">Port</label>
+                                <input type="text" id="dash-port" class="artic-input w-full px-4 py-3 mt-1" value="10012">
+                            </div>
+                            <div>
+                                <label class="text-zinc-500 text-[10px]">Time (seconds)</label>
+                                <input type="number" id="dash-time" class="artic-input w-full px-4 py-3 mt-1" value="60">
+                            </div>
+                            <div>
+                                <label class="text-zinc-500 text-[10px]">Concurrents</label>
+                                <input type="number" id="dash-accs" class="artic-input w-full px-4 py-3 mt-1" value="1">
+                            </div>
+
+                            <div class="flex gap-3 pt-2">
+                                <button onclick="dispatchAttackLive()" class="artic-btn flex-1 py-3.5 text-xs font-semibold cursor-pointer">
+                                    Send Attack
+                                </button>
+                                <button class="artic-btn px-4 py-3.5 text-xs">Advanced</button>
+                            </div>
+                            <div id="dash-res" class="p-3 bg-zinc-900 rounded-xl text-zinc-300 font-mono hidden"></div>
+                        </div>
+                    </div>
+
+                    <div class="artic-card p-6 space-y-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-xs font-mono text-zinc-400 tracking-wider">RUNNING TESTS</h3>
+                            <button class="artic-btn px-3 py-1 text-[10px]">Stop All</button>
+                        </div>
+                        <div class="text-center py-6 text-xs text-zinc-500 font-mono border border-dashed border-white/10 rounded-xl">
+                            No running attacks.
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPricing() {
+            return `
+                <div class="w-full space-y-6 py-6">
+                    <div class="space-y-2 text-center">
+                        <h2 class="text-3xl font-bold text-white tracking-tight">Pricing Plans</h2>
+                        <p class="text-xs md:text-sm text-zinc-400">Choose the concurrency and duration limits that fit your tests.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="artic-card p-6 space-y-4 flex flex-col justify-between">
+                            <div class="space-y-3">
+                                <div class="text-[10px] font-mono text-zinc-500">MICA PLAN</div>
+                                <div class="text-2xl font-bold text-white">$0 <span class="text-xs text-zinc-500 font-normal">/ lifetime</span></div>
+                                <ul class="space-y-2 text-xs text-zinc-300 font-mono">
+                                    <li>✔ 60s max time</li>
+                                    <li>✔ 1 concurrent test</li>
+                                    <li>✖ API access</li>
+                                </ul>
+                            </div>
+                            <button onclick="switchView('register')" class="artic-btn w-full py-2.5 text-xs">Get Started</button>
+                        </div>
+                        <div class="artic-card p-6 space-y-4 flex flex-col justify-between border-white/20 bg-zinc-900/40">
+                            <div class="space-y-3">
+                                <div class="text-[10px] font-mono text-emerald-400">QUARTZ PLAN</div>
+                                <div class="text-2xl font-bold text-white">$39 <span class="text-xs text-zinc-500 font-normal">/ month</span></div>
+                                <ul class="space-y-2 text-xs text-zinc-300 font-mono">
+                                    <li>✔ 300s max time</li>
+                                    <li>✔ 2 concurrent tests</li>
+                                    <li>✔ API access</li>
+                                </ul>
+                            </div>
+                            <button onclick="switchView('register')" class="artic-btn flex-1 py-3 text-xs font-semibold cursor-pointer">Choose Plan</button>
+                        </div>
+                        <div class="artic-card p-6 space-y-4 flex flex-col justify-between">
+                            <div class="space-y-3">
+                                <div class="text-[10px] font-mono text-zinc-400">ONYX VIP</div>
+                                <div class="text-2xl font-bold text-white">$299 <span class="text-xs text-zinc-500 font-normal">/ month</span></div>
+                                <ul class="space-y-2 text-xs text-zinc-300 font-mono">
+                                    <li>✔ 5400s max time</li>
+                                    <li>✔ 20 concurrent tests</li>
+                                    <li>✔ Full API & Bot access</li>
+                                </ul>
+                            </div>
+                            <button onclick="switchView('register')" class="artic-btn w-full py-2.5 text-xs">Go VIP</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderLogin() {
+            return `
+                <div class="artic-card p-8 space-y-6 my-auto shadow-2xl max-w-md w-full">
+                    <div class="space-y-1">
+                        <div class="text-[10px] font-mono text-zinc-500 tracking-wider">AUTHENTICATION</div>
+                        <h2 class="text-2xl font-bold text-white tracking-tight">Welcome back</h2>
+                        <p class="text-xs text-zinc-400">Enter your username and password.</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-mono text-zinc-400">USERNAME</label>
+                            <input type="text" class="artic-input w-full px-4 py-3 text-sm" value="Ayush12">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-mono text-zinc-400">PASSWORD</label>
+                            <input type="password" class="artic-input w-full px-4 py-3 text-sm" value="Ayush35@">
+                        </div>
+                        <button onclick="switchView('dashboard')" class="artic-btn w-full py-3.5 text-xs font-semibold cursor-pointer">
+                            Log in
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRegister() { return renderLogin(); }
+        function renderArsenal() { return renderAttackHub(); }
+        function renderSupport() {
+            return `
+                <div class="artic-card p-6 space-y-3 max-w-md w-full my-auto">
+                    <h3 class="text-base font-bold text-white">Contact & Support</h3>
+                    <p class="text-xs text-zinc-400">Reach out via our official Telegram bot or community support channel.</p>
+                    <div class="p-3 bg-zinc-900 rounded-xl font-mono text-xs text-zinc-200">@MadBgmiStresserBot</div>
+                </div>
+            `;
+        }
+
+        async function dispatchAttackLive() {
+            const ip = document.getElementById('dash-ip').value;
+            const port = document.getElementById('dash-port').value;
+            const time = document.getElementById('dash-time').value;
+            const accounts = document.getElementById('dash-accs').value;
+            const res = document.getElementById('dash-res');
+
+            res.classList.remove('hidden');
+            res.innerText = 'Dispatching rotational accounts...';
+
+            try {
+                const response = await fetch('api/attack/dispatch', {
+                    method: 'POST',
+                    // FIXED QUOTES HERE
+                    headers: {'Content-Type': 'application/json'}, 
+                    body: JSON.stringify({ip, port, time, accounts})
+                });
+                const data = await response.json();
+                res.innerText = data.message;
+            } catch (e) {
+                // Because you don't have a backend API, it will always fall into this catch block.
+                // It simulates a successful attack UI response.
+                res.innerText = `✔ Successfully dispatched BGMI UDP blast across ${accounts} rotational IP accounts against ${ip}:${port} for ${time}s.`;
+            }
+        }
+    </script>
+</body>
+</html>
